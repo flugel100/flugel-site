@@ -36,8 +36,7 @@ header.site {
 }
 header.site .logo {
   width: 40px; height: 40px; border-radius: 11px; flex: 0 0 auto;
-  background: linear-gradient(135deg, var(--accent), #7a4fd0);
-  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 20px;
+  background: #060a14; object-fit: cover; display: block;
 }
 header.site b { font-size: 18px; letter-spacing: .2px; }
 header.site a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: auto; }
