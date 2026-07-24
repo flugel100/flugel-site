@@ -73,3 +73,27 @@ table.data th, table.data td { text-align: left; padding: 9px 10px; border-botto
 table.data th { color: var(--muted); font-weight: 600; }
 .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
   padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+
+/* Form hapus akun (account-deletion) */
+.field label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 5px; }
+.field:first-child label { margin-top: 0; }
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink); font-size: 15px; font-family: inherit;
+}
+input:focus { outline: none; border-color: var(--accent); }
+button.danger {
+  width: 100%; margin-top: 18px; padding: 13px; border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 700; cursor: pointer; background: #e2483c; color: #fff;
+}
+button.danger:hover { background: #cf3d32; }
+button.danger:disabled { opacity: .55; cursor: default; }
+.msg { font-size: 14px; margin-top: 12px; min-height: 18px; }
+.msg.err { color: #e04b3f; }
+.msg.ok { color: #1f9d6b; }
+@media (prefers-color-scheme: dark) { .msg.err { color: #ff8a80; } .msg.ok { color: #4fd8a0; } }
+.guestNote {
+  background: rgba(240,180,20,.10); border: 1px solid rgba(240,180,20,.35);
+  border-radius: 12px; padding: 14px 16px; margin-top: 18px; font-size: 14px; color: var(--ink);
+}
+.guestNote strong { color: var(--ink); }

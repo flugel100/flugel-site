@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hapus Akun — Block Nova</title>
+  <meta name="description" content="Hapus akun Block Nova beserta seluruh data terkait secara permanen.">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <span class="logo">F</span>
+      <b>Flugel</b>
+      <a href="../index.html">← Beranda</a>
+    </header>
+
+    <h1>⚠️ Hapus Akun — Block Nova</h1>
+    <p class="lead">Masukkan email &amp; password akun Anda untuk menghapus akun
+      beserta seluruh data terkait (nickname, skor terbaik, posisi leaderboard)
+      secara permanen. Tindakan ini <b>tidak bisa dibatalkan</b>.</p>
+
+    <div class="card" id="formCard">
+      <div class="field">
+        <label for="delEmail">Email</label>
+        <input type="email" id="delEmail" autocomplete="username" placeholder="email@contoh.com">
+      </div>
+      <div class="field">
+        <label for="delPassword">Password</label>
+        <input type="password" id="delPassword" autocomplete="current-password" placeholder="Password akun Anda">
+      </div>
+      <button class="danger" id="btnDelete">Masuk &amp; Hapus Akun Saya</button>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="guestNote">
+      <strong>Main sebagai Tamu (belum daftar email)?</strong><br>
+      Akun tamu tidak punya email/password, jadi tidak bisa dihapus dari halaman
+      web ini. Buka game di perangkat Anda → menu utama → profil Anda → tombol
+      <em>"Hapus Akun &amp; Data"</em>.
+    </div>
+
+    <p class="note" style="margin-top:22px;">
+      Lihat juga <a href="privacy.html">Kebijakan Privasi</a> kami.
+    </p>
+
+    <footer class="site">
+      © 2026 Flugel · <a href="../index.html">flugel.my.id</a> ·
+      <a href="privacy.html">Privasi</a> · <a href="support.html">Dukungan</a>
+    </footer>
+  </div>
+
+  <script src="../assets/firebase/firebase-app-compat.js"></script>
+  <script src="../assets/firebase/firebase-auth-compat.js"></script>
+  <script src="../assets/firebase/firebase-firestore-compat.js"></script>
+  <script>
+  (function(){
+    'use strict';
+    // Konfigurasi PUBLIK sama persis dengan yang dipakai game (apiKey publik
+    // aman di klien). Halaman ini berdiri sendiri (tanpa install game) supaya
+    // jadi "web link resource" penghapusan akun sesuai ketentuan Google Play.
+    const FB_CFG = {
+      apiKey:            'AIzaSyBhIHqlB8ODqFe1N1FghoDe_lNDZgEt34Y',
+      authDomain:        'block-nova-af75e.firebaseapp.com',
+      projectId:         'block-nova-af75e',
+      storageBucket:     'block-nova-af75e.firebasestorage.app',
+      messagingSenderId: '111308902839',
+      appId:             '1:111308902839:web:aeeb1c0b652bab7db49832',
+      measurementId:     'G-K1D5ETKH3R'
+    };
+
+    let auth = null, db = null;
+    try {
+      firebase.initializeApp(FB_CFG);
+      auth = firebase.auth();
+      db = firebase.firestore();
+    } catch (e) {
+      console.warn('Firebase init gagal:', e);
+    }
+
+    const btn = document.getElementById('btnDelete');
+    const msgEl = document.getElementById('msg');
+
+    function setMsg(text, kind) {
+      msgEl.textContent = text || '';
+      msgEl.className = 'msg' + (kind ? ' ' + kind : '');
+    }
+
+    // Bungkus timeout supaya koneksi lambat/gagal tidak bikin tombol macet
+    // permanen di "Menghapus..." tanpa pesan ke pengguna.
+    function withTimeout(promise, ms) {
+      ms = ms || 15000;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject({ code: 'timeout' }), ms)),
+      ]);
+    }
+
+    btn.onclick = async function () {
+      const email = document.getElementById('delEmail').value.trim();
+      const password = document.getElementById('delPassword').value;
+      if (!email || !password) { setMsg('Isi email dan password dulu.', 'err'); return; }
+      if (!auth) { setMsg('Layanan belum siap, coba muat ulang halaman.', 'err'); return; }
+
+      btn.disabled = true; btn.textContent = 'Menghapus...';
+      setMsg('');
+      try {
+        const cred = await withTimeout(auth.signInWithEmailAndPassword(email, password));
+        const user = cred.user;
+        const uid = user.uid;
+
+        // Ambil nickname (buat hapus reservasi di collection nicknames) SEBELUM
+        // akun Auth-nya dihapus.
+        let nick = null;
+        try {
+          const snap = await withTimeout(db.collection('users').doc(uid).get());
+          if (snap.exists) nick = snap.data().nickname;
+        } catch (e) {}
+
+        await withTimeout(user.delete());
+
+        // Akun Auth sudah terhapus - bersihkan Firestore terkait (best-effort).
+        try { await withTimeout(db.collection('users').doc(uid).delete()); } catch (e) {}
+        try { await withTimeout(db.collection('leaderboard_global').doc(uid).delete()); } catch (e) {}
+        if (nick) {
+          try { await withTimeout(db.collection('nicknames').doc(nick.trim().toLowerCase()).delete()); } catch (e) {}
+        }
+
+        setMsg('Akun Anda berhasil dihapus. Terima kasih sudah bermain Block Nova.', 'ok');
+        document.getElementById('formCard').style.display = 'none';
+      } catch (e) {
+        const map = {
+          'auth/wrong-password': 'Password salah.',
+          'auth/user-not-found': 'Email tidak terdaftar.',
+          'auth/invalid-email': 'Format email tidak valid.',
+          'auth/invalid-credential': 'Email atau password salah.',
+          'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi beberapa saat.',
+          'auth/requires-recent-login': 'Sesi login baru saja dibuat, coba ulangi sekali lagi.',
+          'timeout': 'Koneksi lambat atau bermasalah. Coba lagi.',
+          'auth/network-request-failed': 'Tidak ada koneksi internet.',
+        };
+        setMsg(map[e.code] || 'Gagal menghapus akun. Periksa email/password lalu coba lagi.', 'err');
+        btn.disabled = false; btn.textContent = 'Masuk & Hapus Akun Saya';
+      }
+    };
+  })();
+  </script>
+</body>
+</html>
