@@ -63,8 +63,13 @@ code, .k { background: var(--code); padding: 1px 6px; border-radius: 6px; font-s
 .appcard { display: block; text-decoration: none; color: inherit;
   background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
 .appcard:hover { border-color: var(--accent); }
+.appcard .head { display: flex; align-items: center; gap: 12px; }
+.appcard .appicon {
+  width: 48px; height: 48px; border-radius: 22%; flex: 0 0 auto;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
 .appcard b { font-size: 17px; }
-.appcard .desc { color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+.appcard .desc { color: var(--muted); font-size: 14.5px; margin-top: 10px; }
 .appcard .links { margin-top: 10px; font-size: 14px; }
 footer.site { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20px;
   color: var(--muted); font-size: 13.5px; }
