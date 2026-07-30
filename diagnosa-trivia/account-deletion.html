@@ -30,8 +30,13 @@
         <input type="password" id="delPassword" autocomplete="current-password" placeholder="Password akun Anda">
       </div>
       <button class="danger" id="btnDelete">Masuk &amp; Hapus Akun Saya</button>
-      <div class="msg" id="msg"></div>
     </div>
+    <!-- SENGAJA di LUAR #formCard: setelah penghapusan selesai kartu formnya
+         disembunyikan, dan waktu #msg masih di dalamnya pesan hasilnya ikut
+         hilang - halaman cuma jadi kosong tanpa keterangan apa pun, termasuk
+         keterangan data mana yang belum terhapus. Ditemukan lewat uji
+         end-to-end dengan akun sungguhan (2026-07-30). -->
+    <div class="msg" id="msg"></div>
 
     <div class="guestNote">
       <strong>Main sebagai Tamu (belum daftar email)?</strong><br>

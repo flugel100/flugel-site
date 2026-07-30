@@ -30,8 +30,13 @@
         <input type="password" id="delPassword" autocomplete="current-password" placeholder="Password akun Anda">
       </div>
       <button class="danger" id="btnDelete">Masuk &amp; Hapus Akun Saya</button>
-      <div class="msg" id="msg"></div>
     </div>
+    <!-- SENGAJA di LUAR #formCard: setelah penghapusan selesai kartu formnya
+         disembunyikan, dan waktu #msg masih di dalamnya pesan hasilnya ikut
+         hilang - halaman cuma jadi kosong tanpa keterangan apa pun (termasuk
+         keterangan data mana yang belum terhapus). Ditemukan lewat uji
+         end-to-end dengan akun sungguhan. -->
+    <div class="msg" id="msg"></div>
 
     <div class="guestNote">
       <strong>Main sebagai Tamu (belum daftar email)?</strong><br>
@@ -117,17 +122,35 @@
           if (snap.exists) nick = snap.data().nickname;
         } catch (e) {}
 
+        // URUTAN INI PENTING: dokumen Firestore dihapus SELAGI MASIH LOGIN, baru
+        // akun Auth-nya. Versi sebelumnya membalik urutannya - user.delete() lebih
+        // dulu, lalu menghapus dokumen. Setelah akun Auth hilang, klien tidak
+        // terautentikasi lagi, jadi SETIAP penghapusan Firestore dijawab 403 dan
+        // ditelan catch kosong: halaman ini bilang "berhasil dihapus" padahal
+        // nickname dan skor pemain tetap terpampang di papan peringkat publik.
+        const gagal = [];
+        async function hapusDoc(nama, ref) {
+          try { await withTimeout(ref.delete()); } catch (e) { gagal.push(nama); }
+        }
+        await hapusDoc('papan peringkat', db.collection('leaderboard_global').doc(uid));
+        if (nick) {
+          await hapusDoc('reservasi nickname',
+            db.collection('nicknames').doc(nick.trim().toLowerCase()));
+        }
+        await hapusDoc('profil', db.collection('users').doc(uid));
+
         await withTimeout(user.delete());
 
-        // Akun Auth sudah terhapus - bersihkan Firestore terkait (best-effort).
-        try { await withTimeout(db.collection('users').doc(uid).delete()); } catch (e) {}
-        try { await withTimeout(db.collection('leaderboard_global').doc(uid).delete()); } catch (e) {}
-        if (nick) {
-          try { await withTimeout(db.collection('nicknames').doc(nick.trim().toLowerCase()).delete()); } catch (e) {}
-        }
-
-        setMsg('Akun Anda berhasil dihapus. Terima kasih sudah bermain Block Nova.', 'ok');
         document.getElementById('formCard').style.display = 'none';
+        if (gagal.length) {
+          // Jangan pernah mengaku bersih total kalau tidak. Pengguna berhak tahu
+          // apa yang masih tertinggal dan ke mana harus mengadu.
+          setMsg('Akun Anda dihapus, tetapi ' + gagal.join(' & ') + ' belum bisa '
+            + 'dihapus otomatis. Kirim email ke dukungan agar dihapus manual.', 'err');
+        } else {
+          setMsg('Akun Anda beserta seluruh data terkait berhasil dihapus. '
+            + 'Terima kasih sudah bermain Block Nova.', 'ok');
+        }
       } catch (e) {
         const map = {
           'auth/wrong-password': 'Password salah.',
